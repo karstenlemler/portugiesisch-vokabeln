@@ -91,6 +91,7 @@ für Portugiesisch (Portugal). Für neue Wörter und Varianten definiert
 auch den Namen des Audio-Caches in `sw.js` aktualisieren.
 
 Mit **Nachsprechen** lässt sich das Vorbild normal oder langsam abspielen.
+Für jede Variante gibt es eine eigene MP3-Datei mit dem Präfix `pt-` oder `slow-`.
 **Aufnehmen** nutzt nach Freigabe das Mikrofon für maximal 15 Sekunden.
 Die Aufnahme bleibt temporär auf dem Gerät und wird beim Schließen verworfen.
 **Gesprochenes prüfen** nutzt separat die optionale Spracherkennung des

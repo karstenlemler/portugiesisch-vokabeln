@@ -1,6 +1,6 @@
 // Nur Dateien dieser App speichern, keine externen Anfragen und keine Nutzerdaten.
 const prefix = "pt-vokabeln-shell-";
-const version = prefix + "2";
+const version = prefix + "3";
 const audioCache = "pt-audio-v1";
 const audioRoot = new URL("audio/", self.registration.scope).href;
 const assets = ["index.html","dialoge.js","reise.js","vokabeln.js","app.js",

@@ -5,12 +5,12 @@
 /* ================= Sprachausgabe ================= */
 // Stabile, ASCII-kompatible Pfade. Akzente und Satzzeichen unterscheiden
 // z. B. „a tarde“ von „à tarde“ und „porque“ von „porquê“.
-function clipPath(word) {
+function clipPath(word, slow = false) {
   const name = word.normalize("NFC").toLowerCase()
     .replace(/[^a-z0-9 ]/g, ch => "_" + ch.charCodeAt(0).toString(16))
     .replace(/ /g, "-");
   const folder = name[0] === "_" ? "accent" : name[0];
-  return "audio/" + folder + "/pt-" + name + ".mp3";
+  return "audio/" + folder + (slow ? "/slow-" : "/pt-") + name + ".mp3";
 }
 
 const voicePlayer = new Audio();
@@ -74,12 +74,11 @@ function speak(text, btn, rate = 0.9) {
   }
 
   // Direkt im Klick starten, ohne auf einen Download oder Timer zu warten.
-  voicePlayer.src = clipPath(word);
+  // Das langsame Vorbild ist separat eingesprochen. Die Wiedergabe-
+  // geschwindigkeit bleibt auch auf Browsern mit eingeschränkter Unterstützung bei 1.
+  voicePlayer.src = clipPath(word, rate < 0.9);
   request.timer = setTimeout(deviceVoice, 6000);
-  voicePlayer.onplaying = () => {
-    clearTimeout(request.timer);
-    if (voicePlayer.playbackRate !== rate / 0.9) voicePlayer.playbackRate = rate / 0.9;
-  };
+  voicePlayer.onplaying = () => clearTimeout(request.timer);
   voicePlayer.onended = () => finish();
   voicePlayer.onerror = deviceVoice;
   voicePlayer.play().catch(deviceVoice);
