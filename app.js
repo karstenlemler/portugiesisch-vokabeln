@@ -3,37 +3,86 @@
    ============================================================ */
 
 /* ================= Sprachausgabe ================= */
-let ptVoice = null;
-function pickVoice() {
-  const voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
-  if (!voices.length) return;
-  ptVoice = voices.find(v => /pt[-_]PT/i.test(v.lang)) ||
-            voices.find(v => /^pt/i.test(v.lang)) || null;
+// Stabile, ASCII-kompatible Pfade. Akzente und Satzzeichen unterscheiden
+// z. B. „a tarde“ von „à tarde“ und „porque“ von „porquê“.
+function clipPath(word) {
+  const name = word.normalize("NFC").toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ch => "_" + ch.charCodeAt(0).toString(16))
+    .replace(/ /g, "-");
+  const folder = name[0] === "_" ? "accent" : name[0];
+  return "audio/" + folder + "/pt-" + name + ".mp3";
 }
-if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+
+const voicePlayer = new Audio();
+let activeSpeech = null;
 
 function audioWarning(text) {
-  $("voiceWarn").textContent=text;
-  $("voiceWarn").classList.toggle("show",!!text);
-  if($("coach").open && text)$("heard").textContent=text;
+  $("voiceWarn").textContent = text;
+  $("voiceWarn").classList.toggle("show", !!text);
+  if ($("coach").open && text) $("heard").textContent = text;
 }
-function speak(text, btn, rate=0.9) {
-  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
-    audioWarning("Dieses Gerät bietet keine Sprachausgabe an.");return;
+
+function stopSpeech() {
+  const previous = activeSpeech;
+  if (!previous) return;
+  activeSpeech = null;
+  previous.btn?.classList.remove("playing");
+  clearTimeout(previous.timer);
+  voicePlayer.onended = null;
+  voicePlayer.onplaying = null;
+  voicePlayer.onerror = null;
+  voicePlayer.pause();
+  if (previous.utterance && window.speechSynthesis) speechSynthesis.cancel();
+}
+
+function speak(text, btn, rate = 0.9) {
+  const word = text.split(" / ")[0];
+  stopSpeech();
+  audioWarning("");
+  const request = { btn };
+  activeSpeech = request;
+  btn?.classList.add("playing");
+
+  function finish(message = "") {
+    if (activeSpeech !== request) return;
+    stopSpeech();
+    if (message) audioWarning(message);
   }
-  speechSynthesis.cancel();
-  const spoken = text.split(" / ")[0];
-  const u = new SpeechSynthesisUtterance(spoken);
-  u.lang = "pt-PT";
-  if (ptVoice) u.voice = ptVoice;
-  u.rate = rate;
-  audioWarning(ptVoice && !/^pt[-_]PT/i.test(ptVoice.lang) ? "Portugal-Stimme nicht gefunden. Das Gerät verwendet eine andere portugiesische Stimme." : "");
-  if(btn)btn.classList.add("playing");
-  u.onend = u.onerror = e => {
-    if(btn)btn.classList.remove("playing");
-    if(e.error && !["canceled","interrupted"].includes(e.error))audioWarning("Audio gerade nicht verfügbar. Prüfe Verbindung und portugiesische Systemstimme.");
+
+  function deviceVoice() {
+    if (activeSpeech !== request || request.utterance) return;
+    clearTimeout(request.timer);
+    voicePlayer.onplaying = voicePlayer.onerror = voicePlayer.onended = null;
+    voicePlayer.pause();
+    const message = "Ton nicht verfügbar. Bitte prüfe Medienlautstärke und Verbindung und tippe erneut auf Anhören.";
+    try {
+      const synth = window.speechSynthesis;
+      if (!synth || !window.SpeechSynthesisUtterance) return finish(message);
+      const u = request.utterance = new SpeechSynthesisUtterance(word);
+      u.lang = "pt-PT";
+      const voices = synth.getVoices();
+      const local = voices.find(v => /^pt[-_]PT$/i.test(v.lang) && v.localService);
+      const voice = local || voices.find(v => /^pt[-_]PT$/i.test(v.lang));
+      if (voice) u.voice = voice;
+      u.rate = rate;
+      u.onend = () => { request.utterance = null; finish(); };
+      u.onerror = () => { request.utterance = null; finish(message); };
+      request.timer = setTimeout(() => finish(message), 15000);
+      if (synth.paused) synth.resume();
+      synth.speak(u);
+    } catch { finish(message); }
+  }
+
+  // Direkt im Klick starten, ohne auf einen Download oder Timer zu warten.
+  voicePlayer.src = clipPath(word);
+  request.timer = setTimeout(deviceVoice, 6000);
+  voicePlayer.onplaying = () => {
+    clearTimeout(request.timer);
+    if (voicePlayer.playbackRate !== rate / 0.9) voicePlayer.playbackRate = rate / 0.9;
   };
-  speechSynthesis.speak(u);
+  voicePlayer.onended = () => finish();
+  voicePlayer.onerror = deviceVoice;
+  voicePlayer.play().catch(deviceVoice);
 }
 
 /* ================= Fortschritt ================= */
@@ -318,11 +367,11 @@ function buildLearnQueue() {
 }
 
 // Antwort verbuchen und zur nächsten Karte gehen.
-// "Gewusst" nimmt die Karte aus der Runde, "Nochmal" reiht sie ein paar Karten
+// "Gewusst" nimmt die Karte aus der Runde, "Nicht gewusst" reiht sie ein paar Karten
 // später wieder ein — dadurch kommt dieselbe Karte nie sofort noch einmal.
 function answerLearn(correct) {
   if (!learnCurrent || $("lnAnswer").style.display==="none") return;
-  if(window.speechSynthesis)speechSynthesis.cancel();
+  stopSpeech();
   gradeWord(learnCurrent, correct);
   const card = learnQueue.shift();
   if (!correct) learnQueue.splice(Math.min(3, learnQueue.length), 0, card);
@@ -716,7 +765,7 @@ function switchMode(mode) {
   document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
   document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
   document.getElementById("panel-" + mode).classList.add("active");
-  if (window.speechSynthesis) speechSynthesis.cancel();
+  stopSpeech();
 
   const dirRelevant = ["learn", "flash", "quiz"].indexOf(mode) !== -1;
   document.getElementById("dirRow").style.display = dirRelevant ? "" : "none";
@@ -737,7 +786,7 @@ document.getElementById("dirToggle").addEventListener("click", (e) => {
   document.querySelectorAll("#dirToggle button").forEach(b => b.classList.remove("active"));
   btn.classList.add("active");
   direction = btn.dataset.dir;
-  if (window.speechSynthesis) speechSynthesis.cancel();
+  stopSpeech();
   drawFlashcard(); renderQuiz(); renderLearn();
 });
 

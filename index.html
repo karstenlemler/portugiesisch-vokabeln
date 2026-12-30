@@ -149,6 +149,7 @@
   .card-stage { perspective: 1400px; }
   .flashcard { position: relative; width: 100%; min-height: 310px; cursor: pointer; transform-style: preserve-3d; transition: transform .5s cubic-bezier(.4,.2,.2,1); }
   .flashcard.flipped { transform: rotateY(180deg); }
+  .flashcard:not(.flipped) .face.back, .flashcard.flipped .face.front { pointer-events: none; }
   .face {
     position: absolute; inset: 0; backface-visibility: hidden;
     background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--line);
@@ -416,7 +417,7 @@ Português</button>
       <button class="reveal-hint-btn" id="lnReveal" type="button">👁️ Übersetzung aufdecken</button>
       <div id="lnAnswer" style="display:none">
         <div class="learn-actions">
-          <button class="learn-btn again" id="lnAgain" type="button">Nochmal</button>
+          <button class="learn-btn again" id="lnAgain" type="button">Nicht gewusst</button>
           <button class="learn-btn good" id="lnGood" type="button">Gewusst ✓</button>
         </div>
       </div>
@@ -527,7 +528,7 @@ Português</button>
 </dialog>
 <script src="vokabeln.js"></script>
 <script src="dialoge.js"></script>
-<script src="reise.js"></script>
-<script src="app.js?v=reise1"></script>
+<script src="reise.js?v=stimme1"></script>
+<script src="app.js?v=stimme1"></script>
 </body>
 </html>

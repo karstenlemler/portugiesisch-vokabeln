@@ -26,7 +26,7 @@ Alternativ lässt sich `index.html` lokal öffnen.
 
 Weitere Merkmale:
 
-- **Audio** für jedes portugiesische Wort über die Sprachausgabe des Browsers (pt-PT)
+- **Audio** für Wörter und Dialoge als einzelne MP3-Hörproben (pt-PT)
 - **Beide Abfragerichtungen**: PT → DE und DE → PT
 - **Ampel-Fortschritt je Wort**: rot (neu) → orange (zuletzt falsch) → grün wachsend;
   nach 10× richtig gilt ein Wort als gemeistert und wird nicht mehr abgefragt
@@ -56,6 +56,7 @@ Stufe oder alle Vokabeln gemischt.
 | `reise.js` | Startseite, Trainingsrunden, Dialoge, Sprachübungen und Kalenderexport |
 | `portugal.css` | Darstellung für Handy und Desktop |
 | `sw.js` | Offline-Kopie der öffentlichen App-Dateien |
+| `audio/` | Synthetische Hörproben, nach Anfangsbuchstaben gruppiert |
 
 Alle Dateien einschließlich der Bilder zusammen lassen. Für neue Offline-Versionen
 die Cache-Version in `sw.js` erhöhen und gegebenenfalls die Dateiliste ergänzen.
@@ -80,10 +81,14 @@ Für eine neue Lektion zusätzlich einen Eintrag in `LESSONS` anlegen.
 
 ## Hinweis zur Aussprache
 
-Die Audioqualität hängt davon ab, ob auf dem System eine **portugiesische Stimme
-(pt-PT)** installiert ist. Unter Windows: *Einstellungen → Zeit und Sprache →
-Sprache & Region → Sprache hinzufügen → „Português (Portugal)"* inklusive Sprachpaket.
-Wenn verfügbar, nutzt die App ersatzweise eine andere portugiesische Stimme.
+Die Hörproben wurden lokal mit Piper und dem portugiesischen Sprachmodell
+[Tugão (pt-PT)](https://huggingface.co/rhasspy/piper-voices/blob/main/pt/pt_PT/tug%C3%A3o/medium/MODEL_CARD)
+erzeugt. Die App lädt pro Wiedergabe nur den jeweiligen Clip. Je nach Browser
+und Speicherplatz bleiben bereits gehörte Clips offline verfügbar. Fehlt eine
+Datei oder schlägt die Wiedergabe fehl, versucht die App die Gerätestimme
+für Portugiesisch (Portugal). Für neue Wörter und Varianten definiert
+`clipPath()` in `app.js` den Dateinamen. Beim Ersetzen bestehender Clips
+auch den Namen des Audio-Caches in `sw.js` aktualisieren.
 
 Mit **Nachsprechen** lässt sich das Vorbild normal oder langsam abspielen.
 **Aufnehmen** nutzt nach Freigabe das Mikrofon für maximal 15 Sekunden.

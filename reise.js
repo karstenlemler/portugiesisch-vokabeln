@@ -119,7 +119,7 @@ function drawTurn(){
     <button class="reveal-hint-btn" id="showSolution">👁️ Übersetzung aufdecken</button>
     <div id="solution" hidden><h3 class="solution" lang="pt-PT">${v.pt}</h3>
     <div class="pair"><button id="sample">${icon("sound")} Anhören</button><button id="echo">${icon("mic")} Nachsprechen</button></div>
-    <div class="learn-actions"><button class="learn-btn again" id="miss">Nochmal</button><button class="learn-btn good" id="hit">Gewusst ✓</button></div></div>
+    <div class="learn-actions"><button class="learn-btn again" id="miss">Nicht gewusst</button><button class="learn-btn good" id="hit">Gewusst ✓</button></div></div>
     <small style="margin-top:16px">${barState(v).text} richtig</small></div>`+
     (scene?'<div id="saveHere"></div><details><summary>Sprachtipp</summary>'+scene.hint+'</details>':"");
   if(scene){
@@ -135,7 +135,7 @@ function drawTurn(){
   $("echo").onclick=()=>openCoach(v);
   function answer(ok){
     if(session.index!==index)return;
-    if(window.speechSynthesis)speechSynthesis.cancel();
+    stopSpeech();
     gradeWord(v,ok);
     if(ok)session.correct++;else session.missed.push(v);
     session.index++;
@@ -186,7 +186,7 @@ const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 const canRecord=!!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
 let example="", recording, player, recognition, generation=0, stopTimer;
 function haltAudio(){
-  if(window.speechSynthesis)speechSynthesis.cancel();
+  stopSpeech();
   if(player)player.pause();
 }
 function cleanAudio(){
@@ -236,8 +236,8 @@ function openCoach(v){
 }
 $("coach").addEventListener("close",cleanAudio);
 window.addEventListener("pagehide",()=>{if($("coach").open)$("coach").close();cleanAudio();});
-$("listen").onclick=e=>{haltAudio();speak(example,e.currentTarget);};
-$("slow").onclick=e=>{haltAudio();speak(example,e.currentTarget,0.64);};
+$("listen").onclick=e=>{player?.pause();speak(example,e.currentTarget);};
+$("slow").onclick=e=>{player?.pause();speak(example,e.currentTarget,0.64);};
 $("playback").onclick=()=>{
   haltAudio();player.currentTime=0;
   player.play().catch(()=>$("heard").textContent="Wiedergabe fehlgeschlagen. Bitte erneut aufnehmen.");
