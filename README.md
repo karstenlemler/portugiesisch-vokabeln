@@ -6,15 +6,19 @@ für die Niveaustufen **A1 und A2** — rund 1.290 Wörter in 43 thematischen Le
 **➡️ [App direkt im Browser öffnen](https://karstenlemler.github.io/portugiesisch-vokabeln/)**
 — funktioniert auch auf dem Handy.
 
-Die App läuft komplett offline im Browser. Keine Installation, kein Server,
-keine Registrierung. Alternativ einfach `index.html` lokal öffnen.
+Die Web-App braucht kein Konto. Nach dem ersten vollständigen Laden über
+HTTPS sind Wörter und Dialoge bei verfügbarem Browser-Cache auch offline
+abrufbar. Die Audiofunktionen hängen von Gerät, Browser und Verbindung ab.
+Alternativ lässt sich `index.html` lokal öffnen.
 
 ## Funktionen
 
 | Modus | Beschreibung |
 |---|---|
+| **Heute** | Tagesziel mit fünf Antworten, Lernserie, fällige Wiederholungen und Kalenderexport über die Glocke |
+| **Dialoge** | Acht Alltagssituationen mit 41 Gesprächspaaren, Satzsuche und Merkliste |
 | **Lektionen** | Übersicht aller Lektionen als Kacheln mit eigenem Fortschritt |
-| **Lernen** | Wiederholung nach Leitner-Prinzip (Spaced Repetition) |
+| **Lernen** | Wiederholungsabstände nach Trefferzahl, Nachsprechen und Selbstbewertung |
 | **Karten** | Klassische Karteikarten zum Durchblättern |
 | **Quiz** | Multiple Choice mit vier Antwortmöglichkeiten |
 | **Schreiben** | Portugiesische Schreibweise selbst eintippen |
@@ -26,7 +30,9 @@ Weitere Merkmale:
 - **Beide Abfragerichtungen**: PT → DE und DE → PT
 - **Ampel-Fortschritt je Wort**: rot (neu) → orange (zuletzt falsch) → grün wachsend;
   nach 10× richtig gilt ein Wort als gemeistert und wird nicht mehr abgefragt
-- Fortschritt wird automatisch im Browser gespeichert (`localStorage`)
+- Fortschritt, aktive Tage und Merkliste bleiben im jeweiligen Browser (`localStorage`).
+- Jede bewertete Karte zählt für das Tagesziel. Die Serie zählt Tage mit mindestens einer Antwort ab dem Update. Ein Fehler kostet keinen bisherigen Treffer.
+- Die Kalenderdatei enthält einen täglich wiederkehrenden Termin mit Link zur Tagesrunde. Den Termin im Kalender importieren und dort Benachrichtigungen verwalten.
 
 ## Aufbau der Vokabeln
 
@@ -45,9 +51,14 @@ Stufe oder alle Vokabeln gemischt.
 |---|---|
 | `index.html` | Oberfläche und Gestaltung |
 | `vokabeln.js` | Lektionen und Vokabeldaten |
-| `app.js` | Programmlogik (Modi, Fortschritt, Sprachausgabe) |
+| `app.js` | Lernmodi, Fortschritt und Sprachausgabe |
+| `dialoge.js` | Gesprächspaare und sprachliche Hinweise |
+| `reise.js` | Startseite, Trainingsrunden, Dialoge, Sprachübungen und Kalenderexport |
+| `portugal.css` | Darstellung für Handy und Desktop |
+| `sw.js` | Offline-Kopie der öffentlichen App-Dateien |
 
-Alle drei Dateien müssen im selben Ordner liegen.
+Alle Dateien einschließlich der Bilder zusammen lassen. Für neue Offline-Versionen
+die Cache-Version in `sw.js` erhöhen und gegebenenfalls die Dateiliste ergänzen.
 
 ## Vokabeln ergänzen
 
@@ -72,4 +83,12 @@ Für eine neue Lektion zusätzlich einen Eintrag in `LESSONS` anlegen.
 Die Audioqualität hängt davon ab, ob auf dem System eine **portugiesische Stimme
 (pt-PT)** installiert ist. Unter Windows: *Einstellungen → Zeit und Sprache →
 Sprache & Region → Sprache hinzufügen → „Português (Portugal)"* inklusive Sprachpaket.
-Fehlt sie, weist die App oben darauf hin und nutzt eine Ersatzstimme.
+Wenn verfügbar, nutzt die App ersatzweise eine andere portugiesische Stimme.
+
+Mit **Nachsprechen** lässt sich das Vorbild normal oder langsam abspielen.
+**Aufnehmen** nutzt nach Freigabe das Mikrofon für maximal 15 Sekunden.
+Die Aufnahme bleibt temporär auf dem Gerät und wird beim Schließen verworfen.
+**Gesprochenes prüfen** nutzt separat die optionale Spracherkennung des
+Browsers, der dafür Audio an einen Dienst übertragen kann. Verglichen wird die
+erkannte Wortfolge. Akzent und Lautbildung werden nicht benotet. Nur die
+eigene Bewertung verändert den Lernstand der jeweiligen Gesprächskarte.

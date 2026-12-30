@@ -9,20 +9,30 @@ function pickVoice() {
   if (!voices.length) return;
   ptVoice = voices.find(v => /pt[-_]PT/i.test(v.lang)) ||
             voices.find(v => /^pt/i.test(v.lang)) || null;
-  const warn = document.getElementById("voiceWarn");
-  if (!ptVoice) warn.classList.add("show"); else warn.classList.remove("show");
 }
 if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 
-function speak(text, btn) {
-  if (!window.speechSynthesis) return;
+function audioWarning(text) {
+  $("voiceWarn").textContent=text;
+  $("voiceWarn").classList.toggle("show",!!text);
+  if($("coach").open && text)$("heard").textContent=text;
+}
+function speak(text, btn, rate=0.9) {
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+    audioWarning("Dieses Gerät bietet keine Sprachausgabe an.");return;
+  }
   speechSynthesis.cancel();
   const spoken = text.split(" / ")[0];
   const u = new SpeechSynthesisUtterance(spoken);
   u.lang = "pt-PT";
   if (ptVoice) u.voice = ptVoice;
-  u.rate = 0.9;
-  if (btn) { btn.classList.add("playing"); u.onend = u.onerror = () => btn.classList.remove("playing"); }
+  u.rate = rate;
+  audioWarning(ptVoice && !/^pt[-_]PT/i.test(ptVoice.lang) ? "Portugal-Stimme nicht gefunden. Das Gerät verwendet eine andere portugiesische Stimme." : "");
+  if(btn)btn.classList.add("playing");
+  u.onend = u.onerror = e => {
+    if(btn)btn.classList.remove("playing");
+    if(e.error && !["canceled","interrupted"].includes(e.error))audioWarning("Audio gerade nicht verfügbar. Prüfe Verbindung und portugiesische Systemstimme.");
+  };
   speechSynthesis.speak(u);
 }
 
@@ -82,7 +92,7 @@ function loadProgress() {
 }
 
 function saveProgress() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(progress)); } catch (e) {}
+  writeLocal(STORE_KEY,progress);
 }
 function rec(v) { return progress[keyOf(v)] || { last: 0, c: 0, lw: false }; }
 function isMastered(v) { return rec(v).c >= MASTER_COUNT; }
@@ -110,6 +120,7 @@ function barState(v) {
   return { w: "10%", color: "#E28B84", text: "0/" + MASTER_COUNT, name: "neu" };
 }
 function gradeWord(v, correct) {
+  logAnswer();
   const r = rec(v);
   progress[keyOf(v)] = {
     last: Date.now(),
@@ -127,7 +138,8 @@ function progressPct(items) {
   if (!items.length) return 0;
   let sum = 0;
   items.forEach(v => { sum += Math.min(rec(v).c, MASTER_COUNT); });
-  return Math.round(sum / (items.length * MASTER_COUNT) * 100);
+  if (!sum || sum === items.length * MASTER_COUNT) return sum ? 100 : 0;
+  return Math.max(0.01, Math.min(99.99, Math.round(sum / (items.length * MASTER_COUNT) * 10000)/100));
 }
 
 /* ================= Auswahl (Lektion / Stufe / alles) ================= */
@@ -185,7 +197,7 @@ function rebuildAll() {
   rebuildDeck();
   buildQuiz();
   buildType();
-  renderList(document.getElementById("listSearch").value);
+  $("listSearch").value="";
   renderStats();
   learnQueue = [];   // Warteschlange gehört zur alten Auswahl → neu aufbauen
   renderLearn();
@@ -300,8 +312,8 @@ function buildLearnQueue() {
   const now = Date.now();
   const due = filtered().filter(v => !isMastered(v) && isDue(v, now));
   // Neue Wörter portionsweise: höchstens 12 unbekannte pro Runde
-  const fresh = shuffle(due.filter(v => rec(v).c === 0)).slice(0, 12);
-  const repeat = shuffle(due.filter(v => rec(v).c > 0));
+  const fresh = shuffle(due.filter(v => statusOf(v) === "new")).slice(0, 12);
+  const repeat = shuffle(due.filter(v => statusOf(v) !== "new"));
   learnQueue = repeat.concat(fresh); // Wiederholungen zuerst, dann neue Wörter
 }
 
@@ -309,7 +321,8 @@ function buildLearnQueue() {
 // "Gewusst" nimmt die Karte aus der Runde, "Nochmal" reiht sie ein paar Karten
 // später wieder ein — dadurch kommt dieselbe Karte nie sofort noch einmal.
 function answerLearn(correct) {
-  if (!learnCurrent) return;
+  if (!learnCurrent || $("lnAnswer").style.display==="none") return;
+  if(window.speechSynthesis)speechSynthesis.cancel();
   gradeWord(learnCurrent, correct);
   const card = learnQueue.shift();
   if (!correct) learnQueue.splice(Math.min(3, learnQueue.length), 0, card);
@@ -322,6 +335,7 @@ function renderLearn() {
   const empty = document.getElementById("learnEmpty");
 
   if (!learnQueue.length) {
+    learnCurrent=null;
     area.style.display = "none";
     empty.style.display = "block";
     const items = filtered();
@@ -365,6 +379,7 @@ function renderLearn() {
     document.getElementById("lnFront").textContent = learnCurrent.de;
     document.getElementById("lnSpeak").style.display = "none";
   }
+  $("lnPractice").hidden=direction!=="ptde";
   document.getElementById("lnAnswer").style.display = "none";
   document.getElementById("lnReveal").style.display = "block";
   const back = document.getElementById("lnBack");
@@ -392,18 +407,26 @@ function revealLearn() {
     speak(learnCurrent.pt);
   }
   div.querySelector("#lnSpeakBack").addEventListener("click", (e) => speak(learnCurrent.pt, e.currentTarget));
+  if(direction==="dept"){
+    const b=document.createElement("button");
+    b.className="quiet";
+    b.innerHTML=icon("mic")+" Nachsprechen";
+    b.onclick=()=>openCoach(learnCurrent);
+    div.append(b);
+  }else div.querySelector("#lnSpeakBack").remove();
   ans.parentNode.insertBefore(div, ans);
   ans.style.display = "block";
 }
 
 document.getElementById("lnReveal").addEventListener("click", revealLearn);
 document.getElementById("learnCard").addEventListener("click", (e) => {
-  if (e.target.closest("#lnSpeak")) return;
+  if (e.target.closest("button")) return;
   if (document.getElementById("lnAnswer").style.display === "none") revealLearn();
 });
 document.getElementById("lnSpeak").addEventListener("click", (e) => {
   e.stopPropagation(); speak(learnCurrent.pt, e.currentTarget);
 });
+$("lnPractice").onclick=()=>openCoach(learnCurrent);
 document.getElementById("lnAgain").addEventListener("click", () => answerLearn(false));
 document.getElementById("lnGood").addEventListener("click", () => answerLearn(true));
 document.getElementById("resetProgress").addEventListener("click", () => {
@@ -442,6 +465,9 @@ function drawFlashcard() {
   document.getElementById("fcCounter").textContent = (fcIndex + 1) + " / " + deck.length;
   document.getElementById("fcProgress").style.width = ((fcIndex + 1) / deck.length * 100) + "%";
 }
+flashcard.addEventListener("keydown",e=>{
+  if(e.target===flashcard && (e.key==="Enter"||e.key===" ")){e.preventDefault();flashcard.click();}
+});
 flashcard.addEventListener("click", (e) => {
   if (e.target.closest(".speak-btn")) return;
   flashcard.classList.toggle("flipped");
@@ -463,6 +489,7 @@ function buildQuiz() {
   renderQuiz();
 }
 function renderQuiz() {
+  clearTimeout(quizTimer);
   if (!quizPool.length) return;
   if (quizPos >= quizPool.length) quizPos = 0;
   quizAnswered = false;
@@ -495,6 +522,7 @@ function renderQuiz() {
     box.appendChild(b);
   });
 }
+let quizTimer;
 function answerQuiz(btn, chosen, correct) {
   if (quizAnswered) return;
   quizAnswered = true;
@@ -508,7 +536,7 @@ function answerQuiz(btn, chosen, correct) {
   if (direction === "dept") speak(correct.pt);
   document.getElementById("quizScore").textContent = quizScore;
   document.getElementById("quizTotal").textContent = quizCount;
-  setTimeout(() => {
+  quizTimer=setTimeout(() => {
     quizPos++;
     if (quizPos >= quizPool.length) { quizPool = shuffle(practicePool()); quizPos = 0; }
     renderQuiz();
@@ -638,8 +666,8 @@ function renderList(term) {
   term = term || "";
   const box = document.getElementById("listContainer");
   box.innerHTML = "";
-  const t = term.trim().toLowerCase();
-  const items = filtered().filter(v => !t || v.pt.toLowerCase().includes(t) || v.de.toLowerCase().includes(t));
+  const t = looseAns(term);
+  const items = filtered().filter(v => !t || looseAns(v.pt).includes(t) || looseAns(v.de).includes(t));
 
   const frag = document.createDocumentFragment();
   items.forEach(v => {
@@ -670,6 +698,21 @@ document.getElementById("listSearch").addEventListener("input", (e) => renderLis
 
 /* ================= Modus-Umschaltung ================= */
 function switchMode(mode) {
+  const course=["learn","flash","quiz","type","list"].includes(mode);
+  $("courseTools").hidden=!course;
+  const section=mode==="session" ? (session.scene?"travel":"home") : course?"learn":mode;
+  document.querySelectorAll("nav button").forEach(b=>{
+    b.classList.toggle("active", b.dataset.go===section);
+    if(b.dataset.go===section)b.setAttribute("aria-current","page");
+    else b.removeAttribute("aria-current");
+  });
+  const prev=document.querySelector(".panel.active")?.id;
+  window.scrollTo(0,0);
+  if(mode==="home")showHome();
+  if(mode==="travel")$("travelTabs").firstElementChild.click();
+  if(mode==="flash")drawFlashcard();
+  if(mode==="quiz"&&prev!=="panel-quiz")buildQuiz();
+  if(mode==="type"&&prev!=="panel-type")buildType();
   document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
   document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
   document.getElementById("panel-" + mode).classList.add("active");
@@ -679,7 +722,7 @@ function switchMode(mode) {
   document.getElementById("dirRow").style.display = dirRelevant ? "" : "none";
   document.getElementById("scopeBar").style.display = mode === "lessons" ? "none" : "";
 
-  if (mode === "learn")   { renderStats(); renderLearn(); }
+  if (mode === "learn")   { if(prev!=="panel-learn")learnQueue=[]; renderStats(); renderLearn(); }
   if (mode === "lessons") renderLessonGrid();
   if (mode === "list")    renderList(document.getElementById("listSearch").value);
   if (mode === "type")    document.getElementById("typeInput").focus();
@@ -703,4 +746,5 @@ if (scope.type === "lesson") overviewLevel = LESSON_BY_ID[scope.id].level;
 else if (scope.type === "level") overviewLevel = scope.level;
 document.querySelectorAll("#ovLevelSeg button").forEach(b => b.classList.toggle("active", b.dataset.level === overviewLevel));
 rebuildAll();
-switchMode("lessons");
+switchMode("home");
+setupTravel();

@@ -8,7 +8,7 @@
 <!-- Symbol für "Zum Home-Bildschirm" auf iPhone/iPad und Android -->
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
 <meta name="apple-mobile-web-app-title" content="Português" />
-<meta name="theme-color" content="#1E8F87" />
+<meta name="theme-color" content="#FBF9F4" />
 <style>
   :root {
     --bg: #FBF6EE;
@@ -39,27 +39,12 @@
   }
   .wrap { max-width: 760px; margin: 0 auto; padding: 20px 18px 64px; }
 
-  /* Hero */
-  .hero {
-    border-radius: var(--radius); overflow: hidden;
-    border: 1px solid var(--line); box-shadow: var(--shadow);
-    margin-bottom: 16px; background: #AEDCEF;
-  }
-  .hero img { display: block; width: 100%; height: auto; }
-  /* Auf breiten Bildschirmen als Banner beschneiden, damit der Inhalt
-     nicht zu weit nach unten rutscht. Am Handy volles Bild. */
-  @media (min-width: 560px) {
-    .hero img { height: 265px; object-fit: cover; object-position: 50% 58%; }
-  }
-
-  header.top { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
   .logo {
     width: 52px; height: 36px; border-radius: 8px; overflow: hidden;
     box-shadow: 0 4px 12px rgba(43,43,43,.18); flex: none; line-height: 0;
   }
   .logo svg { width: 100%; height: 100%; display: block; }
   h1 { font-size: 22px; margin: 0; letter-spacing: -0.02em; }
-  .subtitle { color: var(--muted); font-size: 13px; margin-top: 2px; }
 
   /* Mode tabs */
   .segment {
@@ -281,17 +266,14 @@
     .segment button { font-size: 12px; padding: 9px 2px; }
   }
 </style>
+<link rel="stylesheet" href="portugal.css">
 </head>
 <body>
-<div class="wrap">
 
-  <!-- Titelbild: Porto und Lissabon -->
-  <div class="hero">
-    <img src="hero-portugal.jpg" width="1024" height="559" alt="Illustration: Ponte Dom Luis mit Rabelo-Booten am Douro, die gelbe Tram 28 in einer Gasse mit Azulejos, dazu Pasteis de Nata auf einem Tisch" />
-  </div>
 
-  <header class="top">
-    <div class="logo" title="Portugal">
+<header class="mast">
+ <div class="bound">
+  <button class="brand" data-go="home"><span class="logo" title="Portugal">
       <svg viewBox="0 0 60 40" xmlns="http://www.w3.org/2000/svg">
         <rect width="60" height="40" fill="#DA291C"/>
         <rect width="24" height="40" fill="#046A38"/>
@@ -305,38 +287,66 @@
           <circle cx="21.6" cy="22" r="1.2"/><circle cx="26.4" cy="22" r="1.2"/>
         </g>
       </svg>
+    </span>
+Português</button>
+  <nav aria-label="Hauptmenü" id="mainNav">
+    <button data-go="home"><i data-icon="sun"></i>Heute</button>
+    <button data-go="travel"><i data-icon="chat"></i>Dialoge</button>
+    <button data-go="lessons"><i data-icon="book"></i>Lektionen</button>
+    <button data-go="learn"><i data-icon="cards"></i>Üben</button>
+  </nav>
+  <button class="circle" id="remind" aria-label="Lernerinnerung" title="Lernerinnerung"><i data-icon="bell"></i></button>
+ </div>
+</header>
+<main class="wrap">
+  <div id="storageWarn" role="status" class="warn">Dein Browser kann den Lernstand gerade nicht speichern.</div>
+  <div id="voiceWarn" role="status" class="warn"></div>
+  <section class="panel" id="panel-home">
+    <div class="welcome">
+      <img src="hero-portugal.jpg" width="1024" height="559" alt="Porto am Douro und die gelbe Straßenbahn aus Lissabon">
+      <div class="intro">
+        <h1 lang="pt-PT" id="greet">Olá!</h1>
+        <p id="nudge">Zeit für ein bisschen Portugiesisch?</p>
+        <button class="primary" id="begin">Tagesrunde starten <i data-icon="right"></i></button>
+      </div>
     </div>
-    <div>
-      <h1>Português — Vokabeltrainer</h1>
-      <div class="subtitle">Europäisches Portugiesisch · Grundwortschatz A1 &amp; A2</div>
+    <div class="dailyStats">
+      <div class="todayGoal"><i data-icon="target"></i><b>Tagesziel</b><div id="steps"></div><span id="todayCount"></span></div>
+      <div class="streak"><i data-icon="fire"></i><span id="streak"></span></div>
     </div>
-  </header>
-
-  <div id="voiceWarn" class="warn">
-    Hinweis: Auf diesem Gerät ist keine portugiesische Stimme (pt-PT) installiert.
-    Das Audio nutzt ersatzweise eine andere Stimme. Für beste Aussprache eine
-    portugiesische Sprachausgabe in den Systemeinstellungen hinzufügen.
+    <div class="heading"><h2>Portugiesisch im Alltag</h2><button data-go="travel" class="textAction">Alle Dialoge <i data-icon="right"></i></button></div>
+    <div class="scenes" id="featured"></div>
+    <div class="heading"><h2>Weiterlernen</h2><button data-go="lessons" class="textAction">Lektionen <i data-icon="right"></i></button></div>
+    <div class="homeMore">
+      <button class="continue" data-go="learn"><i data-icon="book"></i><span><small id="currentLevel"></small><b id="lastLesson"></b><span class="lc-bar"><span id="lastBar"></span></span></span><i data-icon="right"></i></button>
+      <button class="continue" id="review"><i data-icon="repeat"></i><span><small>Aus allen Lektionen</small><b id="dueCount"></b></span><i data-icon="right"></i></button>
+    </div>
+    <p class="note" id="offlineInfo"></p>
+  </section>
+  <section class="panel" id="panel-travel">
+    <div class="heading"><h2>Alltagsdialoge</h2></div>
+    <div class="segment" id="travelTabs"><button class="active">Gespräche</button><button>Sätze suchen</button><button>Gemerkt</button></div>
+    <div class="scenes" id="allScenes"></div>
+    <div id="phraseBook" hidden><input type="search" class="search" id="findPhrase" placeholder="Deutsch oder Portugiesisch suchen" aria-label="Sätze suchen"><div id="found"></div></div>
+  </section>
+  <section class="panel compact" id="panel-session">
+    <div class="heading"><button class="textAction" id="leaveSession">‹ Zurück</button><b id="sessionCount"></b></div>
+    <div class="lc-bar"><span id="sessionMeter"></span></div>
+    <h2 id="sessionName"></h2>
+    <div id="turn" aria-live="polite"></div>
+  </section>
+  <div class="compact" id="courseTools">
+  <div class="scope-bar" id="scopeBar">
+    <div><div class="scope-label">Aktuelle Lektion</div><div class="scope-title" id="scopeTitle">—</div></div>
+    <button class="scope-change" id="changeScope" type="button">Wechseln</button>
   </div>
-
-  <!-- Modus-Tabs -->
   <div class="segment" id="modeSeg">
-    <button data-mode="lessons" class="active">Lektionen</button>
     <button data-mode="learn">Lernen</button>
     <button data-mode="flash">Karten</button>
     <button data-mode="quiz">Quiz</button>
     <button data-mode="type">Schreiben</button>
     <button data-mode="list">Liste</button>
   </div>
-
-  <!-- Aktuelle Auswahl -->
-  <div class="scope-bar" id="scopeBar">
-    <div>
-      <div class="scope-label">Aktuelle Lektion</div>
-      <div class="scope-title" id="scopeTitle">—</div>
-    </div>
-    <button class="scope-change" id="changeScope" type="button">Wechseln</button>
-  </div>
-
   <!-- Richtung -->
   <div class="dir-row" id="dirRow">
     <span>Richtung:</span>
@@ -346,8 +356,9 @@
     </div>
   </div>
 
+  </div>
   <!-- ===== LEKTIONS-ÜBERSICHT ===== -->
-  <section class="panel active" id="panel-lessons">
+  <section class="panel" id="panel-lessons">
     <div class="segment" id="ovLevelSeg" style="margin-top:0">
       <button data-level="A1" class="active">Stufe A1</button>
       <button data-level="A2">Stufe A2</button>
@@ -398,7 +409,7 @@
               <span class="bar-text" id="lnBarText"></span>
             </div>
             <div class="word-pt" id="lnFront">—</div>
-            <button class="speak-btn" id="lnSpeak" type="button">🔊 Anhören</button>
+            <button class="speak-btn" id="lnSpeak" type="button">🔊 Anhören</button><button class="quiet" id="lnPractice"><i data-icon="mic"></i> Nachsprechen</button>
           </div>
         </div>
       </div>
@@ -426,7 +437,7 @@
   <!-- ===== KARTEN ===== -->
   <section class="panel" id="panel-flash">
     <div class="card-stage">
-      <div class="flashcard" id="flashcard">
+      <div class="flashcard" id="flashcard" tabindex="0" aria-label="Karte umdrehen">
         <div class="face front">
           <div class="pill" id="fcCatFront">—</div>
           <div class="word-pt" id="fcFront">—</div>
@@ -492,13 +503,31 @@
     <div id="listContainer"></div>
   </section>
 
-  <p class="note">
-    Tipp: Der Artikel (o/a) gehört zum Wort — beim Schreiben darfst du ihn aber weglassen.<br>
-    Dein Lernfortschritt wird automatisch in diesem Browser gespeichert. · Boa sorte! 🇵🇹
-  </p>
-</div>
-
+</main>
+<dialog id="coach" aria-labelledby="coachTitle">
+  <div class="heading"><h2 id="coachTitle">Nachsprechen</h2><button class="circle" aria-label="Schließen" data-close>×</button></div>
+  <h3 lang="pt-PT" id="model"></h3>
+  <div id="variants"></div>
+  <p id="translation"></p>
+  <div class="pair"><button id="listen"><i data-icon="sound"></i> Anhören</button><button id="slow">Langsam</button></div>
+  <div class="pair"><button id="record"><i data-icon="mic"></i> Aufnehmen</button><button id="playback" disabled>Mich anhören</button></div>
+  <small id="recordInfo">Zum Vergleichen bleibt die Aufnahme bis zum Schließen auf diesem Gerät.</small>
+  <hr>
+  <button id="recognize" class="primary">Gesprochenes prüfen</button>
+  <small id="privacy">Vergleicht erkannte Wörter mit dem Vorbild. Dein Browser kann dafür Sprache an seinen Spracherkennungsdienst senden. Keine Bewertung des Akzents.</small>
+  <div class="feedback" id="heard" role="status"></div>
+</dialog>
+<dialog id="reminder" aria-labelledby="remTitle">
+  <div class="heading"><h2 id="remTitle">Lernerinnerung</h2><button class="circle" aria-label="Schließen" data-close>×</button></div>
+  <p>Plane jeden Tag fünf Minuten Portugiesisch ein. Der Termin enthält den Link zu deiner Tagesrunde.</p>
+  <label for="time">Täglich um</label> <input type="time" value="08:30" id="time" required>
+  <button id="calendar" class="primary"><i data-icon="bell"></i> Kalenderdatei erstellen</button>
+  <small>Öffne die Datei und füge die Serie einmal deinem Kalender hinzu. Dort kannst du auch die Uhrzeit und den Hinweis ändern oder die Serie löschen.</small>
+  <div id="calendarInfo" role="status"></div>
+</dialog>
 <script src="vokabeln.js"></script>
-<script src="app.js"></script>
+<script src="dialoge.js"></script>
+<script src="reise.js"></script>
+<script src="app.js?v=reise1"></script>
 </body>
 </html>
